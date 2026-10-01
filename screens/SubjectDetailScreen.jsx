@@ -125,21 +125,26 @@ const SubjectDetailScreen = () => {
 
   const actionSheetOptions = [
     {
-      label: 'Edit Subject',
-      icon: 'create-outline',
-      onPress: () => {
-        console.log('✏️ Edit subject:', subjectId);
-        // Navigate to EditSubject screen (future feature)
-      },
+    label: 'Edit Subject',
+    icon: 'create-outline',
+    onPress: () => {
+      console.log('✏️ Navigating to Edit Subject:', subjectId);
+      navigation.navigate('EditSubject', {
+        subjectId,
+        subjectName,
+      });
     },
-    {
-      label: 'Delete Subject',
-      icon: 'trash-outline',
-      onPress: () => {
-        console.log('🗑️ Delete subject:', subjectId);
+  },
+   {
+    label: 'Delete Subject',
+    icon: 'trash-outline',
+    onPress: () => {
+      console.log('🗑️ Delete subject:', subjectId);
+      // Show confirmation
+      setTimeout(() => {
         Alert.alert(
           'Delete Subject',
-          `Are you sure you want to delete "${subjectName}" and all its questions?`,
+          `Are you sure you want to delete "${subjectName}" and all its questions? This action cannot be undone.`,
           [
             { text: 'Cancel', style: 'cancel' },
             {
@@ -152,14 +157,16 @@ const SubjectDetailScreen = () => {
                   navigation.goBack();
                 } catch (error) {
                   Alert.alert('Error', 'Failed to delete subject');
+                  console.error('Delete error:', error);
                 }
               },
             },
           ]
         );
-      },
+      }, 300); // Wait for ActionSheet to close
     },
-  ];
+  },
+];
 
   // ============================================================
   // HANDLERS

@@ -26,37 +26,46 @@ const ActionSheet = ({
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if(visible){
+    if (visible) {
       Animated.parallel([
-        Animated.timing(slideAnim,{
-          toValue:0,
-          duration:3000,
-          useNativeDriver:true
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
         }),
-        Animated.timing(fadeAnim,{
-          toValue:1,
-          duration:3000,
-          useNativeDriver:true
-        })
-      ]).start()
-    }else{
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
       Animated.parallel([
-        Animated.timing(slideAnim,{
-          toValue:SCREEN_HEIGHT,
-          duration:3000,
-          useNativeDriver:true
+        Animated.timing(slideAnim, {
+          toValue: SCREEN_HEIGHT,
+          duration: 300,
+          useNativeDriver: true,
         }),
-        Animated.timing(fadeAnim,{
-          toValue:0,
-          duration:3000,
-          useNativeDriver:true
-        })
-      ]).start()
+        Animated.timing(fadeAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start();
     }
-  
   }, [visible]);
 
- 
+  const handleOptionPress = (option, index) => {
+    if (option.onPress) {
+      option.onPress();
+    }
+    onClose();
+  };
+
+  const handleBackdropPress = () => {
+    onClose();
+  };
+
   return (
     <Modal
       visible={visible}
@@ -64,14 +73,16 @@ const ActionSheet = ({
       animationType="none"
       statusBarTranslucent
     >
-      <TouchableWithoutFeedback >
+      <TouchableWithoutFeedback onPress={handleBackdropPress}>
         <Animated.View style={[styles.backdrop, { opacity: fadeAnim }]} />
       </TouchableWithoutFeedback>
 
       <Animated.View
         style={[
-          styles.sheetContainer
-          ,{transform:[{translateY:slideAnim}]}
+          styles.sheetContainer,
+          {
+            transform: [{ translateY: slideAnim }],
+          },
         ]}
       >
         <View style={styles.dragHandle} />
@@ -90,7 +101,8 @@ const ActionSheet = ({
               <TouchableOpacity
                 key={index}
                 style={[
-                 styles.option,
+                  styles.option,
+                  isDestructive && styles.destructiveOption,
                 ]}
                 onPress={() => handleOptionPress(option, index)}
                 activeOpacity={0.7}
@@ -107,7 +119,7 @@ const ActionSheet = ({
                 <Text
                   style={[
                     styles.optionText,
-                    
+                    isDestructive && styles.destructiveText,
                   ]}
                 >
                   {option.label}
@@ -118,7 +130,7 @@ const ActionSheet = ({
         </View>
 
         <TouchableOpacity
-         style={styles.cancelButton}
+          style={styles.cancelButton}
           onPress={onClose}
           activeOpacity={0.7}
         >
@@ -130,53 +142,53 @@ const ActionSheet = ({
 };
 
 const styles = StyleSheet.create({
- backdrop:{
-  flex:1,
-  backgroundColor:'rgba(0,0,0,0.5)',
- },
- sheetContainer:{
-  position:'absolute',
-  bottom:0,
-  right:0,
-  left:0,
-  backgroundColor:COLORS.card,
-  borderTopLeftRadius:BORDER_RADIUS.xl,
-  borderTopRightRadius:BORDER_RADIUS.xl,
-  paddingBottom:responsiveHeight(20),
-  ...SHADOWS.md,
- },
-dragHandle:{
-  width:responsiveWidth(40),
-  height:responsiveHeight(4),
-  backgroundColor:COLORS.divider,
-  borderRadius:BORDER_RADIUS.pill,
-  alignSelf:'center',
-  marginTop:SPACING.md,
-  marginBottom:SPACING.md,
-},
-titleContainer:{
-  paddingHorizontal:SPACING.lg,
-  paddingBottom:SPACING.md,
-  borderBottomWidth:1,
-  borderBottomColor:COLORS.divider,
-},
-title:{
-  ...TYPOGRAPHY.body,
-  color:COLORS.label,
-  textAlign:'center',
-},
-optionsContainer:{
-  paddingHorizontal:SPACING.lg,
-  paddingVertical:SPACING.md,
-},
-option:{
-  flexDirection:'row',
-  alignItems:'center',
-  paddingVertical:SPACING.md,
-  paddingHorizontal:SPACING.sm,
-  borderRadius:BORDER_RADIUS.md,
-},
-optionIcon: {
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  sheetContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: COLORS.card,
+    borderTopLeftRadius: BORDER_RADIUS.xl,
+    borderTopRightRadius: BORDER_RADIUS.xl,
+    paddingBottom: responsiveHeight(20),
+    ...SHADOWS.lg,
+  },
+  dragHandle: {
+    width: responsiveWidth(40),
+    height: responsiveHeight(4),
+    backgroundColor: COLORS.divider,
+    borderRadius: BORDER_RADIUS.pill,
+    alignSelf: 'center',
+    marginTop: SPACING.md,
+    marginBottom: SPACING.md,
+  },
+  titleContainer: {
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.divider,
+  },
+  title: {
+    ...TYPOGRAPHY.body,
+    color: COLORS.label,
+    textAlign: 'center',
+  },
+  optionsContainer: {
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  optionIcon: {
     width: responsiveWidth(32),
     alignItems: 'center',
     marginRight: SPACING.md,
@@ -203,7 +215,6 @@ optionIcon: {
     color: COLORS.headline,
     fontWeight: '600',
   },
-
 });
 
 export default ActionSheet;

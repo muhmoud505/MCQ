@@ -1,6 +1,8 @@
 import { createStackNavigator } from '@react-navigation/stack';
 import HomeScreen from '../screens/HomeScreen';
 import SubjectDetailScreen from '../screens/SubjectDetailScreen';
+import EditSubjectScreen from '../screens/EditSubjectScreen';
+import AddQuestionScreen from '../screens/AddQuestionScreen';
 import COLORS, { SPACING, TYPOGRAPHY } from '../utils/colors';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -108,6 +110,20 @@ export default function HomeStack() {
           title: route.params?.subjectName || 'Subject',
         })}
       />
+          <Stack.Screen
+        name="EditSubject"
+        component={EditSubjectScreen}
+        options={{
+          title: 'Edit Subject',
+        }}
+      />
+      <Stack.Screen
+  name="AddQuestion"
+  component={AddQuestionScreen}
+  options={{
+    title: 'Add Question',
+  }}
+/>
     </Stack.Navigator>
   );
 }
