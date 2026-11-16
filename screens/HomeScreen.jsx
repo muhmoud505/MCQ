@@ -9,13 +9,15 @@ import {
   LayoutAnimation,
   RefreshControl,
 } from 'react-native';
-import React, { useState, useEffect } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState, useEffect, useCallback } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 
 import SubjectCard from '../components/SubjectCard';
 import useAppStore, { useSubjects, useLoading } from '../utils/useAppStore';
 import COLORS, {
+  
   BORDER_RADIUS,
   COMPONENT_SIZES,
   SHADOWS,
@@ -60,7 +62,9 @@ const HomeScreen = () => {
   // ============================================================
   // HANDLERS
   // ============================================================
-
+ const renderItem=useCallback(({item})=>{
+  return <SubjectCard subject={item} onPress={() => handleSubjectPress(item)} />
+ },[handleSubjectPress])
   const handleViewAllToggle = () => {
     LayoutAnimation.configureNext(
       LayoutAnimation.create(
@@ -79,9 +83,9 @@ const HomeScreen = () => {
     });
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     fetchSubjects();
-  };
+  }, [fetchSubjects]);
 
   const subjects = showAll ? Subjects : Subjects.slice(0, 4);
 
@@ -128,12 +132,7 @@ const HomeScreen = () => {
             keyExtractor={(item) => item.id || item._id}
             numColumns={2}
             columnWrapperStyle={styles.row}
-            renderItem={({ item }) => (
-              <SubjectCard
-                subject={item}
-                onPress={() => handleSubjectPress(item)}
-              />
-            )}
+            renderItem={renderItem}
             refreshControl={
               <RefreshControl
                 refreshing={isLoading}
@@ -149,6 +148,13 @@ const HomeScreen = () => {
             contentContainerStyle={styles.listContent}
           />
         </View>
+        <TouchableOpacity
+  style={styles.fab}
+  onPress={() => navigation.navigate('NewSubject')}
+  activeOpacity={0.8}
+>
+  <Ionicons name="add" size={28} color={COLORS.background} />
+</TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -163,6 +169,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  fab: {
+  position: 'absolute',
+  bottom: SPACING.xl,
+  right: SPACING.xl,
+  width: 56,
+  height: 56,
+  borderRadius: 28,
+  backgroundColor: COLORS.primary,
+  justifyContent: 'center',
+  alignItems: 'center',
+  ...SHADOWS.primary,
+},
   content: {
     flex: 1,
     backgroundColor: COLORS.background,

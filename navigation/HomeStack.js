@@ -3,11 +3,13 @@ import HomeScreen from '../screens/HomeScreen';
 import SubjectDetailScreen from '../screens/SubjectDetailScreen';
 import EditSubjectScreen from '../screens/EditSubjectScreen';
 import AddQuestionScreen from '../screens/AddQuestionScreen';
+import QuizQuestionScreen from '../screens/QuizQuestionScreen';
+import QuizSummaryScreen from '../screens/QuizSummaryScreen';
+import NewSubjectScreen from '../screens/NewSubjectScreen';
 import COLORS, { SPACING, TYPOGRAPHY } from '../utils/colors';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { responsiveHeight, responsiveWidth } from '../utils/responsive';
-import React from 'react';
 
 const Stack = createStackNavigator();
 
@@ -19,18 +21,24 @@ const CustomHeader = ({ navigation, route, options }) => {
   const title = options?.title || route?.name || 'DevCS Revision';
   const canGoBack = navigation.canGoBack();
   const isHomeScreen = route?.name === 'HomeScreen';
-  
-  // ✅ Get the callback from route params
-  const openActionSheet = route?.params?.openActionSheet;
+  const isEditScreen = route?.name === 'EditSubject';
+  const isAddQuestionScreen = route?.name === 'AddQuestion';
+  const isNewSubjectScreen = route?.name === 'NewSubject';
+  const isQuizScreen =
+    route?.name === 'QuizQuestion' ||
+    route?.name === 'QuizAnswer' ||
+    route?.name === 'QuizSummary';
 
-  // Debug log
-  console.log('🔍 Header rendering - openActionSheet:', openActionSheet ? '✅ Exists' : '❌ Missing');
+  // ✅ Show menu button on SubjectDetail only
+  const showMenu =
+    !isHomeScreen && !isEditScreen && !isAddQuestionScreen && !isNewSubjectScreen && !isQuizScreen;
+  const HeaderRight = options?.headerRight;
 
   return (
     <View style={styles.headerContainer}>
       {/* Back Button */}
       {canGoBack ? (
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.leftButton}
           onPress={() => navigation.goBack()}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -46,32 +54,10 @@ const CustomHeader = ({ navigation, route, options }) => {
         {title}
       </Text>
 
-      {/* Right Button - Only on Subject Detail */}
-      {!isHomeScreen ? (
-        <TouchableOpacity 
-          onPress={() => {
-            console.log('⋮ Menu pressed in header');
-            if (openActionSheet) {
-              // ✅ Call the function from the screen
-              openActionSheet();
-            } else {
-              // Fallback Alert if no function is set
-              Alert.alert(
-                'Subject Options',
-                'What would you like to do?',
-                [
-                  { text: 'Edit Subject', onPress: () => console.log('Edit Subject') },
-                  { text: 'Delete Subject', onPress: () => console.log('Delete Subject'), style: 'destructive' },
-                  { text: 'Cancel', style: 'cancel' },
-                ]
-              );
-            }
-          }}
-          style={styles.rightButton}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Ionicons name="ellipsis-vertical" size={24} color={COLORS.headline} />
-        </TouchableOpacity>
+      {/* Right Button */}
+      {showMenu && HeaderRight ? (
+        // ✅ Render as a component (capitalized variable)
+        <HeaderRight />
       ) : (
         <View style={styles.rightButton} />
       )}
@@ -98,32 +84,45 @@ export default function HomeStack() {
       <Stack.Screen
         name="HomeScreen"
         component={HomeScreen}
-        options={{
-          title: 'DevCS Revision',
-        }}
+        options={{ title: 'DevCS Revision' }}
       />
-      
+
       <Stack.Screen
         name="SubjectDetail"
         component={SubjectDetailScreen}
         options={({ route }) => ({
           title: route.params?.subjectName || 'Subject',
+          // ✅ headerRight will be set by the screen via setOptions
         })}
       />
-          <Stack.Screen
+
+      <Stack.Screen
         name="EditSubject"
         component={EditSubjectScreen}
-        options={{
-          title: 'Edit Subject',
-        }}
+        options={{ title: 'Edit Subject' }}
+      />
+
+      <Stack.Screen
+        name="AddQuestion"
+        component={AddQuestionScreen}
+        options={{ title: 'Add Question' }}
+      />
+
+      <Stack.Screen
+        name="QuizQuestion"
+        component={QuizQuestionScreen}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
-  name="AddQuestion"
-  component={AddQuestionScreen}
-  options={{
-    title: 'Add Question',
-  }}
-/>
+        name="QuizSummary"
+        component={QuizSummaryScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="NewSubject"
+        component={NewSubjectScreen}
+        options={{ title: 'New Subject' }}
+      />
     </Stack.Navigator>
   );
 }

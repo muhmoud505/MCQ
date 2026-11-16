@@ -11,6 +11,7 @@ import {
 import { useCallback, useState, useEffect } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRoute, useNavigation } from '@react-navigation/native';
+import React from 'react';
 import useAppStore, { 
   useQuestions, 
   useLoading, 
@@ -55,15 +56,19 @@ const SubjectDetailScreen = () => {
   // ✅ SET THE CALLBACK IN ROUTE PARAMS (For header menu)
   // ============================================================
 
-  useEffect(() => {
-    console.log('🔄 Setting openActionSheet callback');
-    navigation.setParams({
-      openActionSheet: () => {
-        console.log('🔴 openActionSheet called!');
-        setActionSheetVisible(true);
-      },
+   React.useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => setActionSheetVisible(true)}
+          style={{ paddingRight: SPACING.padding }}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Ionicons name="ellipsis-vertical" size={24} color={COLORS.headline} />
+        </TouchableOpacity>
+      ),
     });
-  }, [navigation]);
+  }, []);
 
   // ============================================================
   // FETCH QUESTIONS ON FOCUS

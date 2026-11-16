@@ -12,8 +12,10 @@ import {
   deleteQuestion,
   getQuizQuestions,
   getQuestionAnswer,
-  searchQuestions,
-} from "../services/api";
+  updateQuestionReview,
+  searchQuestionsAPI,
+  getStatsApi,
+} from "../services/api"; 
 
 // ============================================================
 // CREATE STORE WITH PERSISTENCE
@@ -40,6 +42,12 @@ const useAppStore = create(
       quizAnswers: [],
       quizStarted: false,
       quizCompleted: false,
+      // ============================================================
+      // SEARCH & STATS STATE
+      // ============================================================
+      searchResults:[],
+      stats:null,
+      isSearching:false,
 
       // UI
       isLoading: false,
@@ -124,7 +132,7 @@ const useAppStore = create(
           quizStarted: true,
           quizCompleted: false,
           currentQuizIndex: 0,
-          quizAnswers: [],
+          
         }),
 
       setQuizQuestions: (questions) =>
@@ -159,6 +167,36 @@ const useAppStore = create(
           quizStarted: false,
           quizCompleted: false,
         }),
+        // ============================================================
+      // SEARCH & STATS ACTIONS
+      // ============================================================
+      searchQuestions:async(query)=>{
+        if(!query || query.trim().length<2){
+          set({
+            searchResults: [],
+          })
+          return;
+        }
+        try {
+          set({isSearching:true});
+          const results=await searchQuestionsAPI(query);
+          set({searchResults:results,isSearching:false});
+        } catch (error) {
+          console.error("❌ Search error:", error);
+          set({isSearching:false});
+        }
+        
+      },
+      fetchStats:async()=>{
+        try {
+          set({isLoading:true});
+          const statsData =await getStatsApi();
+          set({stats:statsData ,isLoading:false});
+        } catch (error) {
+          console.error("❌ Stats error:", error);
+          set({isLoading:false});
+        }
+      },
 
       // ============================================================
       // UI ACTIONS
@@ -341,7 +379,7 @@ const useAppStore = create(
           const questions = await getQuizQuestions(subjectId, count);
           set({
             quizQuestions: questions,
-            quizAnswers: questions.map(() => null),
+            quizAnswers: questions.map(() => null),  // ✅ Pre-fill with nulls
             isLoading: false,
           });
           return questions;
@@ -351,7 +389,17 @@ const useAppStore = create(
           throw error;
         }
       },
-
+      submitReview:async (questionId,isCorrect)=>{
+        if(!questionId){
+          console.warn('⚠️ submitReview skipped: missing questionId');
+          return;
+        }
+        try {
+          await updateQuestionReview(questionId,isCorrect);
+        } catch (error) {
+          console.error('Failed to submit review:', error);
+        }
+      },
       fetchAnswer: async (questionId) => {
         try {
           set({ isLoading: true, error: null });
@@ -361,21 +409,6 @@ const useAppStore = create(
         } catch (error) {
           console.error("❌ Error loading answer:", error);
           set({ error: error.message || "Failed to load answer", isLoading: false });
-          throw error;
-        }
-      },
-
-      // ---- Search ----
-
-      searchQuestions: async (query) => {
-        try {
-          set({ isLoading: true, error: null });
-          const results = await searchQuestions(query);
-          set({ isLoading: false });
-          return results;
-        } catch (error) {
-          console.error("❌ Error searching questions:", error);
-          set({ error: error.message || "Failed to search", isLoading: false });
           throw error;
         }
       },

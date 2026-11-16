@@ -1,8 +1,8 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import HomeScreen from "../screens/HomeScreen";
 import Ionicons from '@expo/vector-icons/Ionicons';
 import HomeStack from "./HomeStack";
-
+import SearchScreen from '../screens/SearchScreen';
+import StatisticsScreen from '../screens/StatisticsScreen';
 
 
 const Tab=createBottomTabNavigator();
@@ -24,6 +24,8 @@ export default function AppNavigator(){
         
         >
             <Tab.Screen name="Home" component={HomeStack}/>
+            <Tab.Screen name="Stats" component={StatisticsScreen} options={{ headerShown: false }} />
+            <Tab.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
         </Tab.Navigator>
     )
 }
