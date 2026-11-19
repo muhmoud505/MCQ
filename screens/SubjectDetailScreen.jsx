@@ -50,6 +50,8 @@ const SubjectDetailScreen = () => {
   // ============================================================
 
   const [actionSheetVisible, setActionSheetVisible] = useState(false);
+  const [selectedQuestion, setSelectedQuestion] = useState(null); // Add this
+  const [questionActionSheetVisible, setQuestionActionSheetVisible] = useState(false); // Add this
   const [refreshing, setRefreshing] = useState(false);
 
   // ============================================================
@@ -173,6 +175,25 @@ const SubjectDetailScreen = () => {
   },
 ];
 
+ const questionActionSheetOptions = [
+    {
+      label: 'Edit Question',
+      icon: 'create-outline',
+      onPress: () => {
+        navigation.navigate('EditQuestion', { question: selectedQuestion });
+      },
+    },
+    {
+      label: 'Delete Question',
+      icon: 'trash-outline',
+      onPress: () => {
+        // Small delay to let the ActionSheet close first
+        setTimeout(() => {
+          handleDeleteQuestion(selectedQuestion._id);
+        }, 300);
+      },
+    },
+  ];
   // ============================================================
   // HANDLERS
   // ============================================================
@@ -203,7 +224,8 @@ const SubjectDetailScreen = () => {
   };
 
   const handleQuestionPress = (question) => {
-    console.log('📝 Question pressed:', question._id);
+     setSelectedQuestion(question);
+    setQuestionActionSheetVisible(true);
   };
 
   const handleDeleteQuestion = (questionId) => {
@@ -238,7 +260,7 @@ const SubjectDetailScreen = () => {
   // RENDER FUNCTIONS
   // ============================================================
 
-  const renderSection = (difficulty) => {
+   const renderSection = (difficulty) => {
     const items = groupedQuestions[difficulty] || [];
     const label = difficultyLabels[difficulty];
     const color = difficultyColors[difficulty];
@@ -388,6 +410,13 @@ const SubjectDetailScreen = () => {
         }}
         title={subjectName || 'Subject'}
         options={actionSheetOptions}
+        destructiveIndex={1}
+      />
+      <ActionSheet
+        visible={questionActionSheetVisible}
+        onClose={() => setQuestionActionSheetVisible(false)}
+        title="Question Options"
+        options={questionActionSheetOptions}
         destructiveIndex={1}
       />
     </SafeAreaView>

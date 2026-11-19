@@ -122,12 +122,14 @@ const QuizQuestionScreen = () => {
   const handleSelectOption = (index) => {
     if (isRevealed) return;
     setSelectedOption(index);
+     setIsRevealed(true); 
   };
 
   // True/False: select
   const handleSelectTrueFalse = (value) => {
     if (isRevealed) return;
     setSelectedOption(value);
+    setIsRevealed(true); // ✅ ADD THIS LINE
   };
 
   // Self-assessment (Correct / Incorrect)

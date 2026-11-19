@@ -2,22 +2,28 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import QuestionListItem from './QuestionListItem'
 import COLORS, { BORDER_RADIUS, SHADOWS, SPACING, TYPOGRAPHY } from '../utils/colors'
 import { Ionicons } from '@expo/vector-icons'
+import { useState } from 'react'
 
 const DifficultySection = ({
-  onToggle
-  ,isExpanded=true
-  ,onQuestionPress
+    
+  
+  onQuestionPress
   ,OnDeleteQuestion
   ,questions=[],
   title,
 count,
 icon,
 color}) => {
+  const [isExpanded, setIsExpanded] = useState(true);
+  const toggleExpanded = () => {
+    setIsExpanded(!isExpanded);
+  };
+
    return (
     <View style={styles.container}>
       <TouchableOpacity 
         style={styles.header}
-        onPress={onToggle}
+        onPress={toggleExpanded}
         activeOpacity={0.7}
         >
         <View style={styles.headerLeft} >
@@ -38,7 +44,7 @@ color}) => {
               questions.map((question)=>(
                <QuestionListItem
                  question={question}
-                 key={question.key}
+                  key={question._id}
                  onPress={()=>onQuestionPress(question)}
                   onDelete={()=>OnDeleteQuestion(question._id||question.id)}
            />

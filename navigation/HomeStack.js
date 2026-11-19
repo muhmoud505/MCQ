@@ -6,6 +6,7 @@ import AddQuestionScreen from '../screens/AddQuestionScreen';
 import QuizQuestionScreen from '../screens/QuizQuestionScreen';
 import QuizSummaryScreen from '../screens/QuizSummaryScreen';
 import NewSubjectScreen from '../screens/NewSubjectScreen';
+import EditQuestionScreen from '../screens/EditQuestionScreen';
 import COLORS, { SPACING, TYPOGRAPHY } from '../utils/colors';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -106,6 +107,11 @@ export default function HomeStack() {
         name="AddQuestion"
         component={AddQuestionScreen}
         options={{ title: 'Add Question' }}
+      />
+      <Stack.Screen
+        name="EditQuestion"
+        component={EditQuestionScreen}
+        options={{ title: 'Edit Question' }}
       />
 
       <Stack.Screen

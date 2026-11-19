@@ -1,85 +1,98 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import React from 'react'
-import COLORS, { BORDER_RADIUS, SPACING, TYPOGRAPHY } from '../utils/colors'
-import { SHOALLA } from '../assets/icons'
-const DIFFICULTY_COLORS={
-    easy:COLORS.easy,
-    meduim:COLORS.medium,
-    hard:COLORS.hard,
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS, TYPOGRAPHY, SPACING, BORDER_RADIUS } from '../utils/colors';
 
-}
+const DIFFICULTY_COLORS = {
+  easy: COLORS.easy,
+  medium: COLORS.medium,
+  hard: COLORS.hard,
+};
 
-const QuestionListItem = ({question,onPress,onDelete}) => {
-    const difficulty=question.difficulty || 'easy'
-    const color=DIFFICULTY_COLORS[difficulty];
+const QuestionListItem = ({ question, onPress, onDelete }) => {
+  // ✅ Safety check: Ensure question data exists
+  if (!question) return null;
+
+  const difficulty = question.difficulty || 'medium';
+  const color = DIFFICULTY_COLORS[difficulty];
+
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={0.7} onPress={onPress}>
-        <View style={styles.cardContent}>
-            <View style={styles.questionRow}>
-                <View style={[styles.dot,{backgroundColor:color}]}/>
-                <Text style={styles.question} numberOfLines={2}>
-                        Explain the difference between TCP and UDP.
-                </Text>
-            </View>
-            <Text style={styles.answerPreview}numberOfLines={1}>
-                {question.answer || 'No answer provided'}
-            </Text>
-            {onDelete&&(
-                <TouchableOpacity 
-                 style={styles.deleteButton}
-                 onPress={onDelete}
-                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                 >
-                    <SHOALLA/>
-                </TouchableOpacity>
-            )}
+    <TouchableOpacity
+      style={styles.card}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      <View style={styles.cardContent}>
+        {/* Question Row */}
+        <View style={styles.questionRow}>
+          <View style={[styles.dot, { backgroundColor: color }]} />
+          <Text style={styles.question} numberOfLines={2}>
+            {question.question}
+          </Text>
         </View>
-    </TouchableOpacity>
-  )
-}
 
-export default QuestionListItem
+        {/* Answer Preview */}
+        <Text style={styles.answerPreview} numberOfLines={1}>
+          {question.answer || 'No answer provided'}
+        </Text>
+
+        {/* Delete Button */}
+        {onDelete && (
+          <TouchableOpacity
+            style={styles.deleteButton}
+            onPress={onDelete}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons name="flame" size={20} color={COLORS.primary} />
+          </TouchableOpacity>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+};
 
 const styles = StyleSheet.create({
-    card:{
-        backgroundColor:COLORS.card,
-        borderRadius:BORDER_RADIUS.md,
-        padding:SPACING.md,
-        borderWidth:1,
-        borderColor:COLORS.divider
-    },
-    cardContent:{
-        gap:SPACING.xs
-    },
-    questionRow:{
-        flexDirection:'row',
-        alignItems:'center',
-        gap:SPACING.sm
-    },
-    dot:{
-        width:10,
-        height:10,
-        borderRadius:5,
-        flexShrink:0,
-        backgroundColor:'#ff0000'
-    },
-    question:{
-        ...TYPOGRAPHY.bodySmall,
-        color:COLORS.headline,
-        flex:1,
+  card: {
+    backgroundColor: COLORS.card,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.divider,
+    marginBottom: SPACING.xs,
+  },
+  cardContent: {
+    gap: SPACING.xs,
+  },
+  questionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+  },
+  question: {
+    ...TYPOGRAPHY.bodySmall,
+    color: COLORS.headline,
+    flex: 1,
+    fontWeight: '600',
+  },
+  answerPreview: {
+    ...TYPOGRAPHY.label,
+    color: COLORS.label,
+    marginLeft: SPACING.sm + 8,
+  },
+  deleteButton: {
+    position: 'absolute',
+    bottom: SPACING.sm,
+    right: SPACING.sm,
+    padding: SPACING.xs,
+    backgroundColor: COLORS.background,
+    borderRadius: BORDER_RADIUS.sm,
+  },
+});
 
-    },
-    answerPreview:{
-        ...TYPOGRAPHY.label,
-        color:COLORS.label,
-        marginLeft:SPACING.sm+10,
-
-    },
-    deleteButton:{
-        position:'absolute',
-        top:SPACING.xs,
-        right:SPACING.xs,
-        padding:SPACING.xs
-    }
-
-})
+export default QuestionListItem;
