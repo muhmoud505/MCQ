@@ -27,7 +27,9 @@ const useAppStore = create(
       // ============================================================
       // STATE
       // ============================================================
-
+      questionsPage: 1,
+      questionsTotalPages: 1,
+      questionsTotal: 0,
       // Subjects
       subjects: [],
       currentSubject: null,
@@ -308,12 +310,47 @@ const useAppStore = create(
 
       // ---- Questions ----
 
-      fetchQuestions: async (subjectId) => {
+      fetchQuestions: async (subjectId,page=1,forceRefresh=false) => {
         try {
+          const CACHE_KEY=`questions_${subjectId}`;
+
+          if(page===1&& !forceRefresh){
+            const cachedData= await AsyncStorage.getItem(CACHE_KEY);
+            if(cachedData){
+              const parsed=JSON.parse(cachedData);
+              set({
+                questions:parsed.data,
+                questionsTotalPages:parsed.totalPages,
+                questionsTotal:parsed.total,
+                questionsPage:1,
+                isLoading:false
+              })
+              return parsed.data;
+            }
+          }
           set({ isLoading: true, error: null });
-          const response = await getQuestions(subjectId);
-          set({ questions: response, isLoading: false });
-          return response;
+          const response = await getQuestions(subjectId,page,20);
+          let newQuestions=response.data;
+          if(page>1){
+            newQuestions=[...get().questions,...response.data];
+          }
+          set({
+            questions:newQuestions,
+            questionsTotalPages:response.totalPages,
+            questionsTotal:response.total,
+            questionsPage:page,
+            isLoading:false
+          })
+          if(page===1){
+            await AsyncStorage.setItem(CACHE_KEY,JSON.stringify(
+              {
+                data:response.data,
+                totalPages:response.totalPages,
+                total:response.total
+              }
+            ));
+          }
+          return newQuestions;
         } catch (error) {
           console.error("❌ Error loading questions:", error);
           set({ error: error.message || "Failed to load questions", isLoading: false });

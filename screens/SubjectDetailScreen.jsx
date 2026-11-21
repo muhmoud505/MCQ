@@ -112,7 +112,12 @@ const SubjectDetailScreen = () => {
   // ============================================================
   // CALCULATE MASTERY
   // ============================================================
-
+  const handleLoadMore=async()=>{
+    const {questionsPage,questionsTotalPages} = useAppStore.getState();
+    if(questionsPage<questionsTotalPages&&!isLoading){
+      await fetchQuestions(subjectId,questionsPage+1);
+    }
+  }
   const calculateMastery = () => {
     if (questions.length === 0) return 0;
     
@@ -390,6 +395,8 @@ const SubjectDetailScreen = () => {
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
         contentContainerStyle={styles.listContent}
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
             refreshing={isLoading || refreshing}

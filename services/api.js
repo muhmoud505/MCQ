@@ -40,8 +40,8 @@ export const deleteSubject = async (subjectId) => {
 // ============================================================
 // QUESTION API
 // ============================================================
-export const getQuestions = async (subjectId) => {
-  const response = await api.get(`/questions?subjectId=${subjectId}`);
+export const getQuestions = async (subjectId, page = 1, limit = 20) => {
+  const response = await api.get(`/questions?subjectId=${subjectId}&page=${page}&limit=${limit}`);
   return response.data.data;
 };
 
