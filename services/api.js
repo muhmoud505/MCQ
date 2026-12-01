@@ -5,7 +5,7 @@ import axios from 'axios';
 // Example: http://192.168.1.15:5000/api
 // DO NOT USE localhost OR 127.0.0.1
 // ============================================================
-const API_BASE_URL = 'http://192.168.11.87:5000/api';
+const API_BASE_URL = 'https://mcq-backend-5nlp.onrender.com/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -42,7 +42,7 @@ export const deleteSubject = async (subjectId) => {
 // ============================================================
 export const getQuestions = async (subjectId, page = 1, limit = 20) => {
   const response = await api.get(`/questions?subjectId=${subjectId}&page=${page}&limit=${limit}`);
-  return response.data.data;
+  return response.data; // { success, count, total, totalPages, currentPage, data }
 };
 
 export const createQuestion = async (questionData) => {
@@ -73,8 +73,8 @@ export const getQuizQuestions = async (subjectId, count = 10) => {
   return response.data.data;
 };
 
-export const updateQuestionReview = async (questionId, isCorrect) => {
-  const response = await api.patch(`/questions/${questionId}/review`, { isCorrect });
+export const updateQuestionReview = async (questionId, rating, isCorrect) => {
+  const response = await api.patch(`/questions/${questionId}/review`, { rating, isCorrect });
   return response.data.data;
 };
 
@@ -87,5 +87,9 @@ export const getStatsApi=async()=>{
   const response=await api.get('/stats')
   return response.data.data;
 }
+export const getDailyQuizQuestions = async (count = 20) => {
+  const response = await api.get(`/questions/daily?count=${count}`);
+  return response.data.data;
+};
 
 export default api;

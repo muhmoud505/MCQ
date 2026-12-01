@@ -28,7 +28,7 @@ import COLORS, {
 const QuizQuestionScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { subjectId, subjectName } = route.params || {};
+  const { subjectId, subjectName, isDailyQuiz } = route.params || {};
 
   // ============================================================
   // STATE FROM STORE (Individual selectors - NO infinite loop)
@@ -69,9 +69,11 @@ const QuizQuestionScreen = () => {
   useEffect(() => {
     const loadQuiz = async () => {
       try {
-      
         startQuiz();
-        await fetchQuizQuestions(subjectId, 10);
+        // Daily quiz questions are already loaded by fetchDailyQuizQuestions
+        if (!isDailyQuiz) {
+          await fetchQuizQuestions(subjectId, 10);
+        }
       } catch (error) {
         console.error('❌ Failed to load quiz:', error);
         Alert.alert('Error', 'Failed to load quiz questions', [
@@ -80,7 +82,7 @@ const QuizQuestionScreen = () => {
       }
     };
     loadQuiz();
-  }, [subjectId]);
+  }, [subjectId, isDailyQuiz]);
 
   // ============================================================
   // RESET STATE WHEN QUESTION CHANGES
@@ -131,20 +133,20 @@ const QuizQuestionScreen = () => {
     setSelectedOption(value);
     setIsRevealed(true); // ✅ ADD THIS LINE
   };
-
+                                                                                                                                                                                                          
   // Self-assessment (Correct / Incorrect)
-  const handleSelfAssessment = (isCorrect) => {
-    const currentQ=quizQuestions[currentQuizIndex];
-    if(currentQ){
-      submitReview(currentQ._id || currentQ.id,isCorrect)
-    }
-    //move to next question locally
-    answerQuestion(currentQuizIndex, isCorrect, selectedOption);
+ const handleSelfAssessment = (rating, isCorrect) => {
+    const currentQ = quizQuestions[currentQuizIndex];
 
-    // Check if last question
+    if (currentQ) {
+      submitReview(currentQ._id, rating, isCorrect);
+    }
+    
+    answerQuestion(currentQuizIndex, rating,isCorrect, selectedOption);
+
     if (isLastQuestion) {
       completeQuiz();
-      navigation.replace('QuizSummary', { subjectId, subjectName });
+      navigation.replace('QuizSummary', { subjectId, subjectName, isDailyQuiz });
     } else {
       nextQuestion();
     }
@@ -315,36 +317,26 @@ const QuizQuestionScreen = () => {
                   {/* ============================================================
                       ✅ SELF-ASSESSMENT - "Did you know the answer?"
                   ============================================================ */}
-                  <View style={styles.assessmentSection}>
+                                    <View style={styles.assessmentSection}>
                     <Text style={styles.assessmentQuestion}>
-                      Did you know the answer?
+                      How well did you know this?
                     </Text>
 
-                    <View style={styles.assessmentContainer}>
-                      <TouchableOpacity
-                        style={[styles.assessmentButton, styles.noButton]}
-                        onPress={() => handleSelfAssessment(false)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons
-                          name="close-circle"
-                          size={22}
-                          color={COLORS.incorrect}
-                        />
-                        <Text style={styles.noButtonText}>Not Yet</Text>
+                    <View style={styles.srsGrid}>
+                                         <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.incorrect }]} onPress={() => handleSelfAssessment(1, false)}>
+                        <Text style={[styles.srsButtonText, { color: COLORS.incorrect }]}>Again</Text>
+                      </TouchableOpacity>
+                      
+                      <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.medium }]} onPress={() => handleSelfAssessment(2, false)}>
+                        <Text style={[styles.srsButtonText, { color: COLORS.medium }]}>Hard</Text>
                       </TouchableOpacity>
 
-                      <TouchableOpacity
-                        style={[styles.assessmentButton, styles.yesButton]}
-                        onPress={() => handleSelfAssessment(true)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={22}
-                          color={COLORS.background}
-                        />
-                        <Text style={styles.yesButtonText}>I Knew It</Text>
+                      <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.correct }]} onPress={() => handleSelfAssessment(3, true)}>
+                        <Text style={[styles.srsButtonText, { color: COLORS.correct }]}>Good</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.primary }]} onPress={() => handleSelfAssessment(4, true)}>
+                        <Text style={[styles.srsButtonText, { color: COLORS.primary }]}>Easy</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -469,27 +461,31 @@ const QuizQuestionScreen = () => {
                     </View>
                   )}
 
-                  {/* Continue Button (auto-graded) */}
-                  <TouchableOpacity
-                    style={styles.continueButton}
-                    onPress={() => {
-                      const isCorrect =
-                        selectedOption !== null &&
-                        currentQuestion.options[selectedOption] ===
-                          currentQuestion.answer;
-                      handleSelfAssessment(isCorrect);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.continueButtonText}>
-                      {isLastQuestion ? 'See Results' : 'Continue'}
-                    </Text>
-                    <Ionicons
-                      name="arrow-forward"
-                      size={20}
-                      color={COLORS.background}
-                    />
-                  </TouchableOpacity>
+                                    {/* If they got it right, ask for rating. If wrong, just continue. */}
+                  {selectedOption !== null && currentQuestion.options[selectedOption] === currentQuestion.answer ? (
+                    <View style={styles.assessmentSection}>
+                      <Text style={styles.assessmentQuestion}>Rate your confidence:</Text>
+                      <View style={styles.srsGrid}>
+                        <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.medium }]} onPress={() => handleSelfAssessment(2, true)}>
+                          <Text style={[styles.srsButtonText, { color: COLORS.medium }]}>Hard</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.correct }]} onPress={() => handleSelfAssessment(3, true)}>
+                          <Text style={[styles.srsButtonText, { color: COLORS.correct }]}>Good</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.primary }]} onPress={() => handleSelfAssessment(4, true)}>
+                          <Text style={[styles.srsButtonText, { color: COLORS.primary }]}>Easy</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.continueButton, { backgroundColor: COLORS.incorrect }]}
+                      onPress={() => handleSelfAssessment(1, false)} // Automatically rate as "Again"
+                    >
+                      <Text style={styles.continueButtonText}>Continue</Text>
+                      <Ionicons name="arrow-forward" size={20} color={COLORS.background} />
+                    </TouchableOpacity>
+                  )}
                 </>
               )}
             </>
@@ -629,28 +625,32 @@ const QuizQuestionScreen = () => {
                     </View>
                   )}
 
-                  {/* Continue Button (auto-graded) */}
-                  <TouchableOpacity
-                    style={styles.continueButton}
-                    onPress={() => {
-                      const isCorrect =
-                        (selectedOption === true &&
-                          currentQuestion.answer === 'True') ||
-                        (selectedOption === false &&
-                          currentQuestion.answer === 'False');
-                      handleSelfAssessment(isCorrect);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.continueButtonText}>
-                      {isLastQuestion ? 'See Results' : 'Continue'}
-                    </Text>
-                    <Ionicons
-                      name="arrow-forward"
-                      size={20}
-                      color={COLORS.background}
-                    />
-                  </TouchableOpacity>
+                                   {/* If they got it right, ask for rating. If wrong, just continue. */}
+                  {(selectedOption === true && currentQuestion.answer === 'True') ||
+                   (selectedOption === false && currentQuestion.answer === 'False') ? (
+                    <View style={styles.assessmentSection}>
+                      <Text style={styles.assessmentQuestion}>Rate your confidence:</Text>
+                      <View style={styles.srsGrid}>
+                        <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.medium }]} onPress={() => handleSelfAssessment(2, true)}>
+                          <Text style={[styles.srsButtonText, { color: COLORS.medium }]}>Hard</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.correct }]} onPress={() => handleSelfAssessment(3, true)}>
+                          <Text style={[styles.srsButtonText, { color: COLORS.correct }]}>Good</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.srsButton, { borderColor: COLORS.primary }]} onPress={() => handleSelfAssessment(4, true)}>
+                          <Text style={[styles.srsButtonText, { color: COLORS.primary }]}>Easy</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.continueButton, { backgroundColor: COLORS.incorrect }]}
+                      onPress={() => handleSelfAssessment(1, false)} // Automatically rate as "Again"
+                    >
+                      <Text style={styles.continueButtonText}>Continue</Text>
+                      <Ionicons name="arrow-forward" size={20} color={COLORS.background} />
+                    </TouchableOpacity>
+                  )}
                 </>
               )}
             </>
@@ -1114,6 +1114,24 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.bodyMedium,
     color: COLORS.background,
     fontWeight: '700',
+  },
+    srsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: SPACING.xs,
+    marginTop: SPACING.sm,
+  },
+  srsButton: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: BORDER_RADIUS.sm,
+    paddingVertical: SPACING.sm,
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  srsButtonText: {
+    ...TYPOGRAPHY.labelBold,
+    fontSize: 12,
   },
 });
 

@@ -8,6 +8,7 @@ import {
   UIManager,
   LayoutAnimation,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -40,28 +41,38 @@ const HomeScreen = () => {
   const isLoading = useLoading();
   const navigation = useNavigation();
   const fetchSubjects = useAppStore((state) => state.fetchSubjects);
+   const stats = useAppStore((state) => state.stats);
+  const fetchStats = useAppStore((state) => state.fetchStats);
+  const fetchDailyQuizQuestions = useAppStore((state) => state.fetchDailyQuizQuestions);
 
   // ============================================================
   // FETCH SUBJECTS ON MOUNT
   // ============================================================
 
   useEffect(() => {
-    const loadSubjects = async () => {
+    const loadData = async () => {
       try {
   
         
         await fetchSubjects();
-        console.log('✅ Subjects loaded');
+        await fetchStats(); // 
+       
       } catch (error) {
         console.error('❌ Failed to load subjects:', error);
       }
     };
-    loadSubjects();
+    loadData();
   }, []);
 
   // ============================================================
   // HANDLERS
   // ============================================================
+  const handleSubjectPress = useCallback((subject) => {
+    navigation.navigate('SubjectDetail', {
+      subjectId: subject._id || subject.id,
+      subjectName: subject.name,
+    });
+  }, [navigation]);
  const renderItem=useCallback(({item})=>{
   return <SubjectCard subject={item} onPress={() => handleSubjectPress(item)} />
  },[handleSubjectPress])
@@ -76,13 +87,22 @@ const HomeScreen = () => {
     setShowAll(!showAll);
   };
 
-  const handleSubjectPress = (subject) => {
-    navigation.navigate('SubjectDetail', {
-      subjectId: subject._id || subject.id,
-      subjectName: subject.name,
-    });
+ const handleStartDailyQuiz = async () => {
+    if (stats.totalQuestions === 0) {
+      Alert.alert('No Questions', 'Add some questions first to start a quiz.');
+      return;
+    }
+    
+    try {
+      await fetchDailyQuizQuestions(20);
+      navigation.navigate('QuizQuestion', { 
+        subjectName: 'Daily Quiz',
+        isDailyQuiz: true // Pass this flag so the summary knows where to go back
+      });
+    } catch (error) {
+      Alert.alert('Error', 'Could not start daily quiz');
+    }
   };
-
   const handleRefresh = useCallback(() => {
     fetchSubjects();
   }, [fetchSubjects]);
@@ -100,18 +120,21 @@ const HomeScreen = () => {
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <SHOALLA />
-            <Text style={styles.statNumber}>12 Days</Text>
+            <Text style={styles.statNumber}>{stats?.streak || 0} Days</Text> {/* ✅ Dynamic */}
             <Text style={styles.statLabel}>Study Streak</Text>
           </View>
           <View style={styles.statCard}>
             <QUESTIONDONE />
-            <Text style={styles.statNumber}>342</Text>
+            <Text style={styles.statNumber}>{stats?.totalQuestions || 0}</Text> {/* ✅ Dynamic */}
             <Text style={styles.statLabel}>Question Mastered</Text>
           </View>
         </View>
 
         {/* Start Daily Quiz Button */}
-        <TouchableOpacity activeOpacity={0.5} style={styles.quizButton}>
+        <TouchableOpacity 
+        onPress={handleStartDailyQuiz}
+        activeOpacity={0.5} 
+        style={styles.quizButton}>
           <Text style={styles.quizButtonText}>Start Daily Quiz</Text>
         </TouchableOpacity>
 

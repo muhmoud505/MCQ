@@ -15,6 +15,7 @@ import {
   updateQuestionReview,
   searchQuestionsAPI,
   getStatsApi,
+  getDailyQuizQuestions
 } from "../services/api"; 
 
 // ============================================================
@@ -142,11 +143,26 @@ const useAppStore = create(
           quizQuestions: questions,
           quizAnswers: questions.map(() => null),
         }),
-
-      answerQuestion: (index, isCorrect, selectedAnswer) =>
+      fetchDailyQuizQuestions: async (count = 20) => {
+        try {
+          set({ isLoading: true, error: null });
+          const questions = await getDailyQuizQuestions(count);
+          set({
+            quizQuestions: questions,
+            quizAnswers: questions.map(() => null),
+            isLoading: false,
+          });
+          return questions;
+        } catch (error) {
+          console.error("❌ Error loading daily quiz:", error);
+          set({ error: error.message || "Failed to load daily quiz", isLoading: false });
+          throw error;
+        }
+      },
+      answerQuestion: (index, rating, isCorrect, selectedAnswer) =>
         set((state) => {
           const updatedAnswers = [...state.quizAnswers];
-          updatedAnswers[index] = { isCorrect, selectedAnswer };
+          updatedAnswers[index] = { rating, isCorrect, selectedAnswer };
           return { quizAnswers: updatedAnswers };
         }),
 
@@ -318,21 +334,26 @@ const useAppStore = create(
             const cachedData= await AsyncStorage.getItem(CACHE_KEY);
             if(cachedData){
               const parsed=JSON.parse(cachedData);
-              set({
-                questions:parsed.data,
-                questionsTotalPages:parsed.totalPages,
-                questionsTotal:parsed.total,
-                questionsPage:1,
-                isLoading:false
-              })
-              return parsed.data;
+              if(Array.isArray(parsed.data)){
+                set({
+                  questions:parsed.data,
+                  questionsTotalPages:parsed.totalPages,
+                  questionsTotal:parsed.total,
+                  questionsPage:1,
+                  isLoading:false
+                })
+                return parsed.data;
+              }
+              await AsyncStorage.removeItem(CACHE_KEY);
             }
           }
           set({ isLoading: true, error: null });
           const response = await getQuestions(subjectId,page,20);
-          let newQuestions=response.data;
+          let newQuestions=Array.isArray(response.data)?response.data:[];
           if(page>1){
-            newQuestions=[...get().questions,...response.data];
+            const existing=[...(Array.isArray(get().questions)?get().questions:[])];
+            const seen=new Set(existing.map(q=>q._id));
+            newQuestions=[...existing,...newQuestions.filter(q=>!seen.has(q._id))];
           }
           set({
             questions:newQuestions,
@@ -426,13 +447,13 @@ const useAppStore = create(
           throw error;
         }
       },
-      submitReview:async (questionId,isCorrect)=>{
+      submitReview:async (questionId,rating,isCorrect)=>{
         if(!questionId){
           console.warn('⚠️ submitReview skipped: missing questionId');
           return;
         }
         try {
-          await updateQuestionReview(questionId,isCorrect);
+          await updateQuestionReview(questionId,rating,isCorrect);
         } catch (error) {
           console.error('Failed to submit review:', error);
         }

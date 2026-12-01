@@ -27,7 +27,7 @@ import COLORS, {
 const QuizSummaryScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { subjectId, subjectName } = route.params || {};
+  const { subjectId, subjectName, isDailyQuiz } = route.params || {};
 
   // ============================================================
   // STATE FROM STORE
@@ -37,6 +37,7 @@ const QuizSummaryScreen = () => {
   const quizAnswers = useAppStore((state) => state.quizAnswers);
   const resetQuiz = useAppStore((state) => state.resetQuiz);
   const fetchSubjects = useAppStore((state) => state.fetchSubjects);
+  const fetchDailyQuizQuestions = useAppStore((state) => state.fetchDailyQuizQuestions);
 
   // ============================================================
   // COMPUTE RESULTS
@@ -62,7 +63,7 @@ const QuizSummaryScreen = () => {
       answer: quizAnswers[index],
       index,
     }))
-    .filter((item) => item.answer !== null && !item.answer.isCorrect);
+    .filter((item) => item.answer !== null && item.answer.isCorrect === false);
 
   // ============================================================
   // HANDLERS
@@ -73,12 +74,24 @@ const QuizSummaryScreen = () => {
     navigation.navigate('HomeScreen');
   };
 
-  const handleRetakeQuiz = () => {
+  const handleRetakeQuiz = async () => {
     resetQuiz();
-    navigation.replace('QuizQuestion', {
-      subjectId,
-      subjectName,
-    });
+    if (isDailyQuiz) {
+      try {
+        await fetchDailyQuizQuestions(20);
+      } catch (error) {
+        console.error('❌ Failed to reload daily quiz:', error);
+      }
+      navigation.replace('QuizQuestion', {
+        subjectName: 'Daily Quiz',
+        isDailyQuiz: true,
+      });
+    } else {
+      navigation.replace('QuizQuestion', {
+        subjectId,
+        subjectName,
+      });
+    }
   };
 
   // ============================================================

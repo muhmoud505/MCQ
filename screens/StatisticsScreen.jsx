@@ -41,12 +41,17 @@ const StatisticsScreen = () => {
         {/* STREAK */}
         <View style={styles.card}>
           <View style={styles.row}>
-            <Ionicons name="flame" size={32} color={COLORS.medium} />
+            <Ionicons name="flame" size={32} color={stats.streak > 0 ? COLORS.medium : COLORS.label} />
             <View style={{ marginLeft: SPACING.md }}>
               <Text style={styles.cardTitle}>Study Streak</Text>
               <Text style={styles.masteryNumber}>{stats.streak} Days</Text>
             </View>
           </View>
+          {stats.streak === 0 && (
+            <Text style={styles.streakWarning}>
+              Take a quiz today to start a new streak! 🔥
+            </Text>
+          )}
         </View>
 
         {/* SUBJECT BREAKDOWN */}
@@ -99,6 +104,12 @@ const styles = StyleSheet.create({
   progressBar: { height: 6, backgroundColor: COLORS.divider, borderRadius: 3, overflow: 'hidden', marginBottom: SPACING.xs },
   progressFill: { height: '100%', backgroundColor: COLORS.primary, borderRadius: 3 },
   subjectCount: { ...TYPOGRAPHY.labelSmall, color: COLORS.label, textAlign: 'right' },
+  streakWarning: {
+    ...TYPOGRAPHY.bodySmall,
+    color: COLORS.medium,
+    marginTop: SPACING.md,
+    fontStyle: 'italic',
+  },
 });
 
 export default StatisticsScreen;
