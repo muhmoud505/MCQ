@@ -91,5 +91,13 @@ export const getDailyQuizQuestions = async (count = 20) => {
   const response = await api.get(`/questions/daily?count=${count}`);
   return response.data.data;
 };
+export const generateAIQuestions = async (subjectId, notesText) => {
+  const response = await api.post('/ai/generate', { subjectId, notesText });
+  return response.data;
+};
+export const getAIExplanation=async(question,correctAnswer,userAnswer)=>{
+  const response=await api.post('/ai/explain',{question,correctAnswer,userAnswer})
+  return response.data.explanation;
+}
 
 export default api;

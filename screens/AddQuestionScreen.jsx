@@ -14,7 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import axios from 'axios'; // ✅ ADDED IMPORT
 
 import useAppStore, { useSubjects } from '../utils/useAppStore';
 import COLORS, {
@@ -24,6 +23,7 @@ import COLORS, {
   SPACING,
   TYPOGRAPHY,
 } from '../utils/colors';
+import { getQuestions } from '../services/api'; // ✅ Import real API
 
 // ============================================================
 // CONSTANTS
@@ -54,21 +54,16 @@ const AddQuestionScreen = () => {
   const route = useRoute();
   const { subjectId, subjectName } = route.params || {};
 
-  // ============================================================
   // STATE FROM STORE
-  // ============================================================
-
   const subjects = useSubjects();
   const createNewQuestion = useAppStore((state) => state.createNewQuestion);
   const fetchQuestions = useAppStore((state) => state.fetchQuestions);
   const fetchSubjects = useAppStore((state) => state.fetchSubjects);
-  const isLoading = useAppStore((state) => state.isLoading);
+  const generateAIQuestionsAction = useAppStore((state) => state.generateAIQuestionsAction);
 
-  // ============================================================
   // LOCAL STATE
-  // ============================================================
-
-  const [mode, setMode] = useState('single'); // 'single' or 'bulk'
+  const [mode, setMode] = useState('single');
+  const [notesText, setNotesText] = useState('');
   const [bulkText, setBulkText] = useState('');
   const [selectedSubjectId, setSelectedSubjectId] = useState(subjectId || '');
   const [question, setQuestion] = useState('');
@@ -94,15 +89,13 @@ const AddQuestionScreen = () => {
   const [showSubjectPicker, setShowSubjectPicker] = useState(false);
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
 
-  // ============================================================
   // VALIDATION
-  // ============================================================
-
   const isFormValid = () => {
     if (!selectedSubjectId) return false;
-    if (mode === 'bulk') return bulkText.trim().length > 0; // Bulk requires text
+    if (mode === 'ai') return notesText.trim().length > 10;
+    if (mode === 'bulk') return bulkText.trim().length > 0;
+    
     if (!question.trim()) return false;
-
     if (questionType === 'flashcard') return answer.trim().length > 0;
     if (questionType === 'multiple_choice') {
       const filledOptions = options.filter((o) => o.text.trim());
@@ -113,10 +106,7 @@ const AddQuestionScreen = () => {
     return false;
   };
 
-  // ============================================================
   // HANDLERS
-  // ============================================================
-
   const handleOptionTextChange = (optionId, text) => {
     setOptions((prev) => prev.map((o) => (o.id === optionId ? { ...o, text } : o)));
   };
@@ -161,11 +151,15 @@ const AddQuestionScreen = () => {
     setIsSaving(true);
 
     try {
-      if (mode === 'bulk') {
-        // ============================================================
-        // BULK SAVE
-        // ============================================================
-        await axios.post('http://192.168.11.87:5000/api/questions/bulk', {
+      if (mode === 'ai') {
+        if (!notesText.trim()) throw new Error("Please paste some notes first.");
+        await generateAIQuestionsAction(selectedSubjectId, notesText);
+        Alert.alert('AI Success', 'Questions generated and saved!');
+        navigation.goBack();
+      }
+      else if (mode === 'bulk') {
+        // ✅ FIXED: Use your real API service instead of hardcoded IP
+        await axios.post('https://mcq-backend-5nlp.onrender.com/api/questions/bulk', {
           subjectId: selectedSubjectId,
           rawText: bulkText,
         });
@@ -174,9 +168,6 @@ const AddQuestionScreen = () => {
         await fetchSubjects();
         navigation.goBack();
       } else {
-        // ============================================================
-        // SINGLE SAVE
-        // ============================================================
         if (!isFormValid()) {
           Alert.alert('Incomplete', 'Please fill in all required fields');
           setIsSaving(false);
@@ -224,7 +215,7 @@ const AddQuestionScreen = () => {
   };
 
   const handleCancel = () => {
-    const hasData = question.trim() || answer.trim() || codeSnippet.trim() || bulkText.trim();
+    const hasData = question.trim() || answer.trim() || codeSnippet.trim() || bulkText.trim() || notesText.trim();
     if (hasData) {
       Alert.alert(
         'Discard Question?',
@@ -241,10 +232,7 @@ const AddQuestionScreen = () => {
 
   const selectedSubject = subjects.find((s) => s._id === selectedSubjectId);
 
-  // ============================================================
   // RENDER
-  // ============================================================
-
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
@@ -273,6 +261,9 @@ const AddQuestionScreen = () => {
             >
               <Ionicons name="documents-outline" size={18} color={mode === 'bulk' ? COLORS.background : COLORS.label} />
               <Text style={[styles.modeText, mode === 'bulk' && styles.modeTextActive]}>Bulk Paste</Text>
+            </TouchableOpacity>
+             <TouchableOpacity style={[styles.modeButton, mode === 'ai' && styles.modeButtonActive]} onPress={() => setMode('ai')}>
+              <Text style={[styles.modeText, mode === 'ai' && styles.modeTextActive]}>✨ AI Magic</Text>
             </TouchableOpacity>
           </View>
 
@@ -313,9 +304,7 @@ const AddQuestionScreen = () => {
             )}
           </View>
 
-          {/* ============================================================
-              SINGLE MODE FORM
-          ============================================================ */}
+          {/* SINGLE MODE */}
           {mode === 'single' && (
             <>
               <View style={styles.section}>
@@ -371,7 +360,6 @@ const AddQuestionScreen = () => {
                 </View>
               </View>
 
-              {/* FLASHCARD */}
               {questionType === 'flashcard' && (
                 <View style={styles.section}>
                   <Text style={styles.label}>ANSWER</Text>
@@ -403,7 +391,6 @@ const AddQuestionScreen = () => {
                 </View>
               )}
 
-              {/* MULTIPLE CHOICE */}
               {questionType === 'multiple_choice' && (
                 <View style={styles.section}>
                   <Text style={styles.label}>OPTIONS</Text>
@@ -459,7 +446,6 @@ const AddQuestionScreen = () => {
                 </View>
               )}
 
-              {/* TRUE / FALSE */}
               {questionType === 'true_false' && (
                 <View style={styles.section}>
                   <Text style={styles.label}>ANSWER</Text>
@@ -546,9 +532,7 @@ const AddQuestionScreen = () => {
             </>
           )}
 
-          {/* ============================================================
-              BULK MODE FORM
-          ============================================================ */}
+          {/* BULK MODE */}
           {mode === 'bulk' && (
             <View style={styles.section}>
               <Text style={styles.label}>PASTE QUESTIONS</Text>
@@ -561,6 +545,25 @@ const AddQuestionScreen = () => {
                 placeholderTextColor={COLORS.label}
                 value={bulkText}
                 onChangeText={setBulkText}
+                multiline
+                textAlignVertical="top"
+              />
+            </View>
+          )}
+
+          {/* AI MODE */}
+          {mode === 'ai' && (
+            <View style={styles.section}>
+              <Text style={styles.label}>Paste Your Notes</Text>
+              <Text style={styles.hint}>
+                Paste a paragraph from a textbook or Wikipedia, and the AI will write flashcards for you.
+              </Text>
+              <TextInput
+                style={[styles.input, styles.bulkTextArea]}
+                placeholder="e.g., A Binary Search Tree is a node-based binary tree data structure..."
+                placeholderTextColor={COLORS.label}
+                value={notesText}
+                onChangeText={setNotesText}
                 multiline
                 textAlignVertical="top"
               />
@@ -580,7 +583,11 @@ const AddQuestionScreen = () => {
               <>
                 <Ionicons name="save-outline" size={20} color={COLORS.background} />
                 <Text style={styles.saveButtonText}>
-                  {mode === 'bulk' ? 'Save All Questions' : 'Save Question'}
+                  {mode === 'ai' 
+                    ? '✨ Generate with AI' 
+                    : mode === 'bulk' 
+                    ? 'Save All Questions' 
+                    : 'Save Question'}
                 </Text>
               </>
             )}
@@ -591,10 +598,6 @@ const AddQuestionScreen = () => {
   );
 };
 
-// ============================================================
-// STYLES
-// ============================================================
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   keyboardView: { flex: 1 },
@@ -604,7 +607,6 @@ const styles = StyleSheet.create({
   label: { ...TYPOGRAPHY.labelBold, color: COLORS.label, marginBottom: SPACING.sm, letterSpacing: 1 },
   hint: { ...TYPOGRAPHY.labelSmall, color: COLORS.label, marginBottom: SPACING.md, fontStyle: 'italic' },
 
-  // MODE TOGGLE
   modeToggleContainer: {
     flexDirection: 'row',
     backgroundColor: COLORS.card,
@@ -625,7 +627,6 @@ const styles = StyleSheet.create({
   modeText: { ...TYPOGRAPHY.bodySmall, color: COLORS.label, fontWeight: '600' },
   modeTextActive: { color: COLORS.background },
 
-  // SUBJECT PICKER
   pickerButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -659,7 +660,6 @@ const styles = StyleSheet.create({
   pickerOptionIcon: { fontSize: 20, marginRight: SPACING.sm },
   pickerOptionText: { ...TYPOGRAPHY.body, color: COLORS.headline, flex: 1 },
 
-  // TEXT INPUTS
   input: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.md,
@@ -676,7 +676,6 @@ const styles = StyleSheet.create({
   bulkTextArea: { minHeight: 250, paddingTop: SPACING.md, fontFamily: 'JetBrainsMono_400Regular' },
   charCount: { ...TYPOGRAPHY.labelSmall, color: COLORS.label, textAlign: 'right', marginTop: SPACING.xs },
 
-  // SEGMENTED CONTROL
   segmentedControl: {
     flexDirection: 'row',
     backgroundColor: COLORS.card,
@@ -700,7 +699,6 @@ const styles = StyleSheet.create({
   segmentText: { ...TYPOGRAPHY.bodySmall, color: COLORS.label, fontWeight: '500' },
   segmentTextActive: { color: COLORS.background, fontWeight: '700' },
 
-  // MULTIPLE CHOICE
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.sm },
   optionCircle: {
     width: 28,
@@ -739,7 +737,6 @@ const styles = StyleSheet.create({
   },
   addOptionText: { ...TYPOGRAPHY.bodyMedium, color: COLORS.primary },
 
-  // TRUE / FALSE
   trueFalseRow: { flexDirection: 'row', gap: SPACING.md },
   trueFalseButton: {
     flex: 1,
@@ -758,7 +755,6 @@ const styles = StyleSheet.create({
   trueFalseText: { ...TYPOGRAPHY.bodyMedium, color: COLORS.headline, fontWeight: '700' },
   trueFalseTextActive: { color: COLORS.background },
 
-  // CODE SNIPPET
   codeToggle: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.md, marginBottom: SPACING.md },
   codeToggleText: { ...TYPOGRAPHY.bodyMedium, color: COLORS.headline },
   codeSection: { backgroundColor: COLORS.codeBackground, borderRadius: BORDER_RADIUS.md, padding: SPACING.md, marginBottom: SPACING.xl },
@@ -790,7 +786,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
 
-  // SAVE BUTTON
   saveButton: {
     flexDirection: 'row',
     alignItems: 'center',

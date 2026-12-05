@@ -5,7 +5,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from '@react-navigation/native';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { JetBrainsMono_400Regular, JetBrainsMono_500Medium, JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono';
-
+import { useFonts, NotoKufiArabic_400Regular, NotoKufiArabic_500Medium, NotoKufiArabic_600SemiBold, NotoKufiArabic_700Bold } from '@expo-google-fonts/noto-kufi-arabic';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito';
 import AppNavigator from './navigation/AppNavigator';
 import { COLORS } from './utils/colors'; // ✅ Import colors
 
@@ -22,6 +23,11 @@ export default function App() {
         JetBrainsMono_400Regular,
         JetBrainsMono_500Medium,
         JetBrainsMono_700Bold,
+        NotoKufiArabic_400Regular,
+        NotoKufiArabic_500Medium,
+        NotoKufiArabic_600SemiBold,
+        NotoKufiArabic_700Bold,
+        Nunito_700Bold,
       });
       setFontsLoaded(true);
     }

@@ -15,7 +15,9 @@ import {
   updateQuestionReview,
   searchQuestionsAPI,
   getStatsApi,
-  getDailyQuizQuestions
+  getDailyQuizQuestions,
+  generateAIQuestions ,
+  getAIExplanation
 } from "../services/api"; 
 
 // ============================================================
@@ -394,7 +396,28 @@ const useAppStore = create(
           throw error;
         }
       },
+            generateAIQuestionsAction: async (subjectId, notesText) => {
+        try {
+          set({ isLoading: true, error: null });
+          const response = await generateAIQuestions(subjectId, notesText);
+          await get().fetchQuestions(subjectId, 1, true); 
+          set({ isLoading: false });
+          return response;
+        } catch (error) {
+          set({ error: error.message, isLoading: false });
+          throw error;
+        }
+      },
 
+      getExplanation:async(question,correctAnswer,userAnswer)=>{
+        try{
+          const explanation=await getAIExplanation(question,correctAnswer,userAnswer);
+          return explanation;
+        }catch(error){
+          console.error("❌ Error getting explanation:", error);
+          throw error;
+        }
+      },
       updateExistingQuestion: async (questionId, questionData) => {
         try {
           set({ isLoading: true, error: null });
